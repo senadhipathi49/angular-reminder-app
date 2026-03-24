@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reminder App — Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --card: #1e2234;
+      --border: rgba(255,255,255,0.07);
+      --border-hover: rgba(255,255,255,0.15);
+      --accent-blue: #4f8ef7;
+      --accent-blue-glow: rgba(79,142,247,0.35);
+      --accent-green: #3ecf8e;
+      --accent-green-glow: rgba(62,207,142,0.3);
+      --accent-red: #e05050;
+      --text-primary: #e8eaf0;
+      --text-secondary: #8b92a8;
+      --text-muted: #555d75;
+      --radius-card: 24px;
+      --radius-input: 12px;
+      --radius-btn: 12px;
+    }
+
+    html, body {
+      background: var(--bg);
+      min-height: 100vh;
+      font-family: 'Sora', sans-serif;
+    }
+
+    /* ── App Shell ── */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Ambient blobs */
+    .bg-blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18; }
+    .b1 { width: 420px; height: 420px; background: var(--accent-blue); top: -100px; left: -80px; animation: drift 12s ease-in-out infinite alternate; }
+    .b2 { width: 320px; height: 320px; background: var(--accent-green); bottom: -60px; right: -40px; animation: drift 15s ease-in-out infinite alternate-reverse; }
+    .b3 { width: 260px; height: 260px; background: var(--accent-red); bottom: 100px; left: 30%; animation: drift 10s ease-in-out infinite alternate; }
+    @keyframes drift {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(30px,20px) scale(1.08); }
+    }
+
+    /* ── Card ── */
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.04), 0 32px 64px rgba(0,0,0,0.5);
+    }
+
+    /* ── Header ── */
+    .card__header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 20px;
+      background: linear-gradient(135deg, rgba(200,60,60,0.85) 0%, rgba(160,30,30,0.9) 100%);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      gap: 12px;
+    }
+    .clock-display {
+      display: flex; align-items: center; gap: 10px; flex: 1;
+    }
+    .clock-icon-left { font-size: 1.1rem; opacity: 0.9; }
+    .time-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.5rem; font-weight: 500;
+      color: #fff; letter-spacing: 1px;
+      transition: color 0.3s, text-shadow 0.3s;
+    }
+    .time-text.fast {
+      color: #ffe07a;
+      text-shadow: 0 0 12px rgba(255,224,122,0.6);
+    }
+
+    .btn-fast {
+      flex-shrink: 0; width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s; color: #fff;
+    }
+    .btn-fast svg { width: 18px; height: 18px; }
+    .btn-fast:hover { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.5); transform: scale(1.05); }
+    .btn-fast.active { background: #ffe07a; border-color: #ffe07a; color: #333; box-shadow: 0 0 16px rgba(255,224,122,0.5); }
+    @keyframes spin-pulse {
+      0% { transform: scale(1) rotate(0); }
+      50% { transform: scale(1.15) rotate(20deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    /* ── Fast badge ── */
+    .fast-badge {
+      display: flex; align-items: center; justify-content: center;
+      height: 0; overflow: hidden;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em;
+      color: #ffe07a;
+      background: rgba(255,224,122,0.08);
+      border-bottom: 1px solid rgba(255,224,122,0.15);
+      transition: height 0.3s ease, padding 0.3s ease;
+    }
+    .fast-badge.visible { height: 32px; padding: 0 16px; }
+
+    /* ── List ── */
+    .reminder-list {
+      padding: 8px 0;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .reminder-list::-webkit-scrollbar { width: 4px; }
+    .reminder-list::-webkit-scrollbar-track { background: transparent; }
+    .reminder-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+    .reminder-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      gap: 12px;
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .reminder-item:last-child { border-bottom: none; }
+    .reminder-item:hover { background: rgba(255,255,255,0.03); }
+    .reminder-item:hover .btn-delete { opacity: 1; }
+    .reminder-item.done .reminder-title { text-decoration: line-through; color: var(--text-muted); }
+    .reminder-item.done .reminder-time { color: var(--text-muted); }
+    .reminder-item.done .dot { background: var(--text-muted); box-shadow: none; }
+
+    .reminder-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .dot {
+      flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue-glow);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .reminder-title {
+      font-size: 0.9rem; font-weight: 500; color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: color 0.3s;
+    }
+    .reminder-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .reminder-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; font-weight: 500; color: var(--text-secondary);
+    }
+    .btn-delete {
+      width: 24px; height: 24px; border-radius: 6px;
+      border: none; background: rgba(255,107,107,0.1); color: #ff6b6b;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; opacity: 0;
+      transition: opacity 0.2s, background 0.2s, transform 0.15s;
+    }
+    .btn-delete svg { width: 12px; height: 12px; }
+    .btn-delete:hover { background: rgba(255,107,107,0.25); transform: scale(1.1); }
+
+    /* ── Empty State ── */
+    .empty-state { text-align: center; padding: 48px 24px 40px; }
+    .empty-state .empty-icon { font-size: 2.4rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── Add Form ── */
+    .add-form {
+      padding: 16px 16px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(0,0,0,0.15);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+
+    .input-title {
+      flex: 1; min-width: 0; height: 44px; padding: 0 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-input);
+      color: var(--text-primary);
+      font-family: 'Sora', sans-serif; font-size: 0.88rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-title::placeholder { color: var(--text-muted); }
+    .input-title:focus { border-color: rgba(79,142,247,0.5); box-shadow: 0 0 0 3px rgba(79,142,247,0.1); }
+
+    .time-picker-wrap { position: relative; flex-shrink: 0; }
+    .time-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      pointer-events: none; color: var(--accent-green);
+      display: flex; align-items: center;
+    }
+    .time-icon svg { width: 16px; height: 16px; }
+
+    .input-time {
+      height: 44px; width: 130px;
+      padding: 0 10px 0 32px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-input);
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;
+      outline: none; cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-time:focus { border-color: rgba(62,207,142,0.5); box-shadow: 0 0 0 3px rgba(62,207,142,0.1); }
+    .input-time::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.4; cursor: pointer; }
+
+    .btn-add {
+      width: 100%; height: 48px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: linear-gradient(135deg, #4f8ef7 0%, #2b6ff5 100%);
+      border: none; border-radius: var(--radius-btn);
+      color: #fff; font-family: 'Sora', sans-serif;
+      font-size: 0.92rem; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.02em;
+      transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
+      box-shadow: 0 4px 20px rgba(79,142,247,0.3);
+    }
+    .btn-add svg { width: 16px; height: 16px; }
+    .btn-add:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(79,142,247,0.45); filter: brightness(1.08); }
+    .btn-add:active { transform: translateY(0); }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .app-shell { padding: 16px; align-items: flex-start; padding-top: 40px; }
+      .card { max-width: 100%; }
+      .input-time { width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="bg-blobs">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+    </div>
+
+    <div class="card" id="app">
+      <!-- Header -->
+      <div class="card__header">
+        <div class="clock-display">
+          <span class="clock-icon-left">🕐</span>
+          <span class="time-text" id="timeDisplay">--:-- --</span>
+        </div>
+        <button class="btn-fast" id="btnFast" title="Toggle fast mode (1 min = 1 sec)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 6 12 12 16 14"/>
+            <path d="M17.5 3.5 L20.5 6.5" stroke-linecap="round"/>
+            <path d="M20 2 L22 5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Fast mode badge -->
+      <div class="fast-badge" id="fastBadge">⚡ Fast mode — 1 min per second</div>
+
+      <!-- Reminder list -->
+      <div id="reminderList"></div>
+
+      <!-- Add form -->
+      <div class="add-form">
+        <div class="input-row">
+          <input type="text" class="input-title" id="inputTitle" placeholder="Reminder title..." maxlength="60" />
+          <div class="time-picker-wrap">
+            <span class="time-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="9"/>
+                <polyline points="12 6 12 12 15 14"/>
+              </svg>
+            </span>
+            <input type="time" class="input-time" id="inputTime" />
+          </div>
+        </div>
+        <button class="btn-add" id="btnAdd">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19" stroke-linecap="round"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke-linecap="round"/>
+          </svg>
+          Add Reminder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── State ───────────────────────────────────────────────────────
+    let virtualMinutes = 0;
+    let isFastMode = false;
+    let reminders = [];
+    let nextId = 1;
+
+    // ─── Init ────────────────────────────────────────────────────────
+    const now = new Date();
+    virtualMinutes = now.getHours() * 60 + now.getMinutes();
+
+    // ─── RxJS-style tick using setInterval (vanilla preview) ─────────
+    // In the Angular version this is interval(1000).pipe(takeUntil(destroy$))
+    setInterval(() => {
+      if (isFastMode) {
+        virtualMinutes += 1;
+      } else {
+        const n = new Date();
+        virtualMinutes = n.getHours() * 60 + n.getMinutes();
+      }
+      if (virtualMinutes >= 1440) virtualMinutes = 0;
+      refreshDisplay();
+      checkReminders();
+    }, 1000);
+
+    // ─── Clock ───────────────────────────────────────────────────────
+    function refreshDisplay() {
+      const h = Math.floor(virtualMinutes / 60) % 24;
+      const m = virtualMinutes % 60;
+      const mm = m.toString().padStart(2, '0');
+      const ampm = h < 12 ? 'AM' : 'PM';
+      const displayH = h % 12 === 0 ? 12 : h % 12;
+      document.getElementById('timeDisplay').textContent =
+        `${displayH.toString().padStart(2, '0')}:${mm} ${ampm}`;
+    }
+
+    function checkReminders() {
+      reminders.forEach(r => {
+        const [rh, rm] = r.time.split(':').map(Number);
+        const rMin = rh * 60 + rm;
+        r.isDone = virtualMinutes >= rMin;
+      });
+      renderList();
+    }
+
+    // ─── Fast Mode ───────────────────────────────────────────────────
+    document.getElementById('btnFast').addEventListener('click', () => {
+      isFastMode = !isFastMode;
+      const btn = document.getElementById('btnFast');
+      const timeEl = document.getElementById('timeDisplay');
+      const badge = document.getElementById('fastBadge');
+
+      btn.classList.toggle('active', isFastMode);
+      timeEl.classList.toggle('fast', isFastMode);
+      badge.classList.toggle('visible', isFastMode);
+
+      btn.style.animation = 'none';
+      requestAnimationFrame(() => {
+        btn.style.animation = 'spin-pulse 0.5s ease';
+      });
+    });
+
+    // ─── Add Reminder ────────────────────────────────────────────────
+    document.getElementById('btnAdd').addEventListener('click', addReminder);
+    document.getElementById('inputTitle').addEventListener('keyup', e => {
+      if (e.key === 'Enter') addReminder();
+    });
+
+    function addReminder() {
+      const title = document.getElementById('inputTitle').value.trim();
+      const time = document.getElementById('inputTime').value;
+      if (!title || !time) return;
+
+      const [rh, rm] = time.split(':').map(Number);
+      const rMin = rh * 60 + rm;
+
+      reminders.push({
+        id: nextId++,
+        title,
+        time,
+        isDone: virtualMinutes >= rMin,
+      });
+
+      // Sort by time
+      reminders.sort((a, b) => {
+        const [ah, am] = a.time.split(':').map(Number);
+        const [bh, bm] = b.time.split(':').map(Number);
+        return (ah * 60 + am) - (bh * 60 + bm);
+      });
+
+      document.getElementById('inputTitle').value = '';
+      document.getElementById('inputTime').value = '';
+      renderList();
+    }
+
+    function deleteReminder(id) {
+      reminders = reminders.filter(r => r.id !== id);
+      renderList();
+    }
+
+    // ─── Render ──────────────────────────────────────────────────────
+    function formatDisplayTime(time) {
+      const [h, m] = time.split(':').map(Number);
+      const ampm = h < 12 ? 'AM' : 'PM';
+      const displayH = h % 12 === 0 ? 12 : h % 12;
+      return `${displayH}:${m.toString().padStart(2, '0')} ${ampm}`;
+    }
+
+    function renderList() {
+      const container = document.getElementById('reminderList');
+
+      if (reminders.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">📭</div>
+            <p>No reminders yet.<br>Add one below!</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="reminder-list">` +
+        reminders.map(r => `
+          <div class="reminder-item ${r.isDone ? 'done' : ''}" data-id="${r.id}">
+            <div class="reminder-left">
+              <span class="dot ${r.isDone ? 'done' : ''}"></span>
+              <span class="reminder-title">${escapeHtml(r.title)}</span>
+            </div>
+            <div class="reminder-right">
+              <span class="reminder-time">${formatDisplayTime(r.time)}</span>
+              <button class="btn-delete" onclick="deleteReminder(${r.id})" title="Remove">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round"/>
+                  <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>`
+        ).join('') +
+        `</div>`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ─── Bootstrap ───────────────────────────────────────────────────
+    refreshDisplay();
+    renderList();
+  </script>
+</body>
+</html>

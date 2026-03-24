@@ -1,0 +1,66 @@
+<div class="app-shell">
+
+  <div class="card">
+
+    <div class="card-header" [class.fast-active]="isFastMode">
+      <div class="live-clock">
+        <span class="material-icons">schedule</span>
+        <span class="time-value">{{ currentTime }}</span>
+      </div>
+      <button class="icon-btn speed-btn" [class.on]="isFastMode" (click)="toggleFastMode()" title="Fast mode">
+        <span class="material-icons">{{ isFastMode ? 'fast_forward' : 'av_timer' }}</span>
+      </button>
+    </div>
+
+    <div class="fast-mode-bar" *ngIf="isFastMode">
+      <span class="material-icons">bolt</span>
+      Fast mode on — 1 min per second
+    </div>
+
+    <div class="list-area">
+      <div class="reminder-list" *ngIf="reminders.length; else empty">
+        <div
+          class="reminder-row"
+          *ngFor="let r of reminders"
+          [class.done]="r.isDone"
+        >
+          <span class="status-dot"></span>
+          <span class="r-title">{{ r.title }}</span>
+          <span class="r-time">{{ formatTime(r.time) }}</span>
+          <button class="icon-btn remove-btn" (click)="removeReminder(r.id)" title="Delete">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+      </div>
+
+      <ng-template #empty>
+        <div class="empty-state">
+          <span class="material-icons">event_note</span>
+          <p>No reminders yet</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="add-section">
+      <div class="inputs">
+        <input
+          type="text"
+          placeholder="What to remind?"
+          [(ngModel)]="newTitle"
+          (keyup.enter)="addReminder()"
+          maxlength="60"
+        />
+        <div class="time-wrap">
+          <span class="material-icons time-icon">alarm</span>
+          <input type="time" [(ngModel)]="newTime" />
+        </div>
+      </div>
+      <button class="add-btn" (click)="addReminder()">
+        <span class="material-icons">add</span>
+        Add Reminder
+      </button>
+    </div>
+
+  </div>
+
+</div>

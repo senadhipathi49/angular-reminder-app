@@ -1,0 +1,292 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+$bg: #f0f2f8;
+$card: #ffffff;
+$surface: #f5f6fa;
+$border: #e2e5ef;
+$red: #e05252;
+$blue: #3a6ff0;
+$green: #1aab6d;
+$text: #1a1d2e;
+$sub: #5a6180;
+$muted: #aab0c8;
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.app-shell {
+  min-height: 100vh;
+  background: $bg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: 'Inter', sans-serif;
+}
+
+.card {
+  width: 420px;
+  height: 500px;
+  display: flex;
+  flex-direction: column;
+  background: $card;
+  border: 1px solid $border;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px #1a1d2e14, 0 2px 8px #1a1d2e08;
+}
+
+// Header — fixed, never grows
+.card-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: $red;
+  transition: background 0.3s;
+
+  &.fast-active { background: darken($red, 8%); }
+}
+
+.live-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+
+  .material-icons { font-size: 20px; opacity: 0.85; }
+  .time-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.45rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+
+  .material-icons { font-size: 20px; }
+}
+
+.speed-btn {
+  background: rgba(#fff, 0.2);
+  color: #fff;
+
+  &:hover { background: rgba(#fff, 0.32); }
+  &.on {
+    background: #ffe07a;
+    color: #7a5800;
+    box-shadow: 0 0 14px #ffe07a88;
+  }
+}
+
+// Fast mode bar — fixed, slides in but doesn't shift layout
+.fast-mode-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 20px;
+  background: #fff8e1;
+  border-bottom: 1px solid #ffe082;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b07800;
+  letter-spacing: 0.04em;
+
+  .material-icons { font-size: 16px; }
+}
+
+// List area — takes all remaining space between header and footer
+.list-area {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.reminder-list {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 6px 0;
+
+  &::-webkit-scrollbar { width: 3px; }
+  &::-webkit-scrollbar-thumb { background: $border; border-radius: 4px; }
+}
+
+.reminder-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 20px;
+  border-bottom: 1px solid $border;
+  transition: background 0.1s;
+
+  &:last-child { border-bottom: none; }
+  &:hover {
+    background: $surface;
+    .remove-btn { opacity: 1; }
+  }
+
+  &.done {
+    .r-title { text-decoration: line-through; color: $muted; }
+    .r-time  { color: $muted; }
+    .status-dot { background: $muted; box-shadow: none; }
+  }
+}
+
+.status-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: $blue;
+  box-shadow: 0 0 6px #{$blue}66;
+  transition: background 0.3s;
+}
+
+.r-title {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: $text;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.r-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: $sub;
+  flex-shrink: 0;
+}
+
+.remove-btn {
+  background: transparent;
+  color: $muted;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.15s, color 0.15s, transform 0.15s;
+
+  &:hover { color: $red; transform: scale(1.1); }
+  .material-icons { font-size: 16px; }
+}
+
+.empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: $muted;
+
+  .material-icons { font-size: 2.5rem; margin-bottom: 10px; display: block; }
+  p { font-size: 0.85rem; }
+}
+
+// Add section — fixed at bottom, never moves
+.add-section {
+  flex-shrink: 0;
+  padding: 14px 16px 16px;
+  border-top: 1px solid $border;
+  background: $surface;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inputs {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"] {
+  flex: 1;
+  height: 42px;
+  padding: 0 12px;
+  background: $card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  color: $text;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &::placeholder { color: $muted; }
+  &:focus {
+    border-color: $blue;
+    box-shadow: 0 0 0 3px #{$blue}18;
+  }
+}
+
+.time-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.time-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px !important;
+  color: $green;
+  pointer-events: none;
+}
+
+input[type="time"] {
+  height: 42px;
+  width: 118px;
+  padding: 0 8px 0 30px;
+  background: $card;
+  border: 1px solid $border;
+  border-radius: 10px;
+  color: $text;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus {
+    border-color: $green;
+    box-shadow: 0 0 0 3px #{$green}18;
+  }
+  &::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.5; }
+}
+
+.add-btn {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: $blue;
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.15s;
+  box-shadow: 0 4px 14px #{$blue}33;
+
+  .material-icons { font-size: 18px; }
+
+  &:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  &:active { transform: translateY(0); filter: brightness(0.97); }
+}
